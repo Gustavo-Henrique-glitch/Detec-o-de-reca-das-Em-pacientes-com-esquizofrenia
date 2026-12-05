@@ -1,0 +1,1 @@
+# Detec-o-de-reca-das-Em-pacientes-com-esquizofrenia
