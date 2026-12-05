@@ -1,0 +1,33 @@
+# Hooks de qualidade que rodam antes de cada commit.
+# O usuario instala com `pre-commit install` (este projeto nao roda esse comando).
+# Limite de tamanho: 500 KB por arquivo, para nao subir dados por engano.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.7.1
+    hooks:
+      - id: nbstripout
+
+  - repo: local
+    hooks:
+      # Bloqueia arquivos de dados da base e o .env real no repositorio publico.
+      - id: bloquear-dados
+        name: bloquear arquivos de dados e o .env
+        entry: scripts/bloquear_dados.py
+        language: script
+        types: [file]

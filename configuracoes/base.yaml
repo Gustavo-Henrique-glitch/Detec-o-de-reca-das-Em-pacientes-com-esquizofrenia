@@ -1,0 +1,21 @@
+# Parametros gerais do projeto eprevention.
+# ATENCAO: este arquivo nao guarda caminhos do computador. Caminhos ficam no .env.
+
+# Semente aleatoria fixa, registrada em toda execucao que use aleatoriedade.
+semente: 42
+
+# Track da base usada por padrao: 1 = recaidas nao psicoticas, 2 = psicoticas.
+track: 1
+
+# Nivel de registro das mensagens (DEBUG, INFO, WARNING, ERROR).
+nivel_log: INFO
+
+# Tamanho das janelas de agregacao dos sinais, em segundos.
+resolucao:
+  janela_aceleracao_segundos: 60
+  janela_frequencia_cardiaca_segundos: 300
+
+# Opcoes de escrita dos arquivos Parquet.
+parquet:
+  compressao: zstd
+  versao_formato: "2.6"

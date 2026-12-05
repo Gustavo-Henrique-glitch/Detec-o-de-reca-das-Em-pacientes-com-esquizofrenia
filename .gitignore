@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------------------
+# Projeto eprevention-recaida.
+# O repositorio e PUBLICO e guarda somente codigo: nenhum dado da base
+# e-Prevention, nenhum caminho do computador e nenhum resultado de experimento.
+# ---------------------------------------------------------------------------
+
+# Dados da base: nunca vao para o Git (a licenca proibe redistribuir).
+/dados/**
+
+# Resultados de experimentos: ignorados, exceto a pasta publicavel (que o
+# usuario libera de proposito) e os arquivos de explicacao LEIAME.md.
+/resultados/**
+!/resultados/publicavel/
+!/resultados/publicavel/**
+!/resultados/LEIAME.md
+!/resultados/publicavel/LEIAME.md
+
+# Caminhos do computador. O .env fica so na maquina; o .env.exemplo vai junto.
+.env
+!.env.exemplo
+
+# Ambientes virtuais
+.venv/
+venv/
+
+# Caches de ferramentas e do Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Experimentos do MLflow e registros
+mlruns/
+mlartifacts/
+*.log
+
+# Formatos de dados proibidos no repositorio, inclusive fora de dados/ e resultados/
+*.parquet
+*.csv
+*.zip
+*.npy
+*.npz
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.pth
+*.ckpt
+*.db
+
+# Arquivos de sistema e de editores
+.DS_Store
+*.swp

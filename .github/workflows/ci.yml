@@ -1,0 +1,34 @@
+name: Integracao continua
+
+# Roda a cada push e a cada pull request. Nao precisa da base nem do .env:
+# os testes usam apenas dados sinteticos e pastas temporarias.
+on:
+  push:
+  pull_request:
+
+jobs:
+  qualidade:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar o uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Instalar o Python 3.12
+        run: uv python install 3.12
+
+      - name: Instalar as dependencias (PyTorch de CPU)
+        run: uv sync
+
+      - name: Verificar o estilo com o ruff
+        run: uv run ruff check
+
+      - name: Verificar a formatacao com o ruff
+        run: uv run ruff format --check
+
+      - name: Rodar os testes
+        run: uv run pytest
