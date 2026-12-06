@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Final
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ARQUIVO_BASE: Final = Path("configuracoes") / "base.yaml"
 
@@ -22,6 +22,74 @@ class Resolucao(BaseModel):
 
     janela_aceleracao_segundos: int = Field(gt=0)
     janela_frequencia_cardiaca_segundos: int = Field(gt=0)
+
+
+class FaixaValida(BaseModel):
+    """Faixas usadas para separar leituras validas das invalidas."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    aceleracao: float = Field(gt=0)
+    giroscopio: float = Field(gt=0)
+    frequencia_cardiaca_minima: float = Field(ge=0)
+    frequencia_cardiaca_maxima: float = Field(gt=0)
+    rr_minimo_ms: float = Field(ge=0)
+    rr_maximo_ms: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def _faixas_coerentes(self) -> FaixaValida:
+        """Garante que o limite inferior seja menor que o superior."""
+        if self.frequencia_cardiaca_minima >= self.frequencia_cardiaca_maxima:
+            raise ValueError("frequencia cardiaca: minimo deve ser menor que o maximo")
+        if self.rr_minimo_ms >= self.rr_maximo_ms:
+            raise ValueError("RR: minimo deve ser menor que o maximo")
+        return self
+
+
+class Lomb(BaseModel):
+    """Parametros do periodograma de Lomb-Scargle."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    faixa_hf_hz: tuple[float, float] = (0.15, 0.4)
+    n_frequencias: int = Field(ge=8, le=4096)
+    n_frequencias_oficial: int = Field(ge=8, le=4096)
+
+    @model_validator(mode="after")
+    def _faixa_crescente(self) -> Lomb:
+        """Confere a ordem da faixa de frequencias."""
+        minimo, maximo = self.faixa_hf_hz
+        if not 0 < minimo < maximo:
+            raise ValueError("lomb.faixa_hf_hz deve ser crescente e positiva")
+        return self
+
+    def frequencias(self) -> list[float]:
+        """Devolve a grade de frequencias, em Hz."""
+        minimo, maximo = self.faixa_hf_hz
+        passo = (maximo - minimo) / (self.n_frequencias - 1)
+        return [minimo + passo * indice for indice in range(self.n_frequencias)]
+
+
+class LimitesSuspeita(BaseModel):
+    """Limites acima dos quais uma amostra e marcada como suspeita."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    aceleracao: float = Field(gt=0)
+    giroscopio: float = Field(gt=0)
+
+
+class Limpeza(BaseModel):
+    """Regras de limpeza e reducao dos dados."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    faixa_valida: FaixaValida
+    minimo_rr_por_janela: int = Field(ge=2)
+    lomb: Lomb
+    limites_suspeita_escala: LimitesSuspeita
+    espaco_minimo_livre_gb: float = Field(gt=0)
+    tamanho_lote: int = Field(ge=100_000)
 
 
 class OpcoesParquet(BaseModel):
@@ -42,6 +110,7 @@ class ParametrosGerais(BaseModel):
     track: int = Field(ge=1, le=2)
     nivel_log: str = "INFO"
     resolucao: Resolucao
+    limpeza: Limpeza
     parquet: OpcoesParquet = OpcoesParquet()
 
 

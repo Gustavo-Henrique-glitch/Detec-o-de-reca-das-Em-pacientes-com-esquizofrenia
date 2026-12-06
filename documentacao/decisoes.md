@@ -71,3 +71,75 @@ depois nao e apagada: ganha uma entrada nova dizendo que substitui a anterior.
 - **Alternativa descartada:** editar caminho no topo de cada script.
 - **Consequencia:** sem `.env` valido, o codigo para com mensagem em portugues
   mandando copiar `.env.exemplo` para `.env` e preencher.
+
+## Decisoes da limpeza da track 1 (etapa 2)
+
+### 2026-12-05 - Local do arquivo de sono
+
+- **Decisao:** o arquivo de sono fica em `track1/sleep_files/Px/<sequencia>/sleep.parquet`,
+  fora da pasta da sequencia; o codigo le desse caminho.
+- **Motivo:** a inspecao mostrou que `sleep_files/` tem as mesmas 59 pastas das
+  sequencias e que nao existe `sleep.parquet` dentro de `Px/<sequencia>/`.
+- **Consequencia:** a descricao antiga (sono dentro da sequencia) fica substituida;
+  o manifesto registra quantos segmentos de sono foram copiados por sequencia.
+
+### 2026-12-05 - Um arquivo por sequencia, com manifesto
+
+- **Decisao:** cada sequencia gera seus Parquet em
+  `saida_processado/track1/Px/<sequencia>/`, e cada sequencia concluida entra no
+  `manifesto.json` com contagens, dias suspeitos e origem dos rotulos.
+- **Motivo:** permite retomar de onde parou sem refazer 96 GB, e permite conferir
+  depois o que foi gerado sem abrir os arquivos.
+- **Consequencia:** sequencia marcada como concluida e com todos os arquivos
+  presentes e pulada; `--refazer` ignora o manifesto.
+
+### 2026-12-05 - Rotulos: treino/validacao juntos, teste separado
+
+- **Decisao:** treino e validacao em `rotulos.parquet`; teste em
+  `rotulos_teste.parquet`; coluna `origem` sempre `anotacoes`.
+- **Motivo:** os 19 `relapses.csv` das sequencias de teste nao trazem a coluna
+  `relapse` (so `day_index`); os rotulos oficiais estao nas anotacoes. Separar o
+  teste evita usa-lo por engano no treino.
+- **Consequencia:** `recaida` fica preenchida em todos os dias, inclusive nos sem
+  sensor, e `tem_dados` (booleano) diz se o dia tem alguma amostra de aceleracao,
+  giroscopio ou frequencia cardiaca. Nenhum dia e removido nem preenchido.
+
+### 2026-12-05 - Serie compacta de RR nao e guardada
+
+- **Decisao:** nao guardar `(day_index, time, rr)` dos RR validos; guardar, no
+  lugar, medidas por janela de 5 min, incluindo a potencia de alta frequencia.
+- **Motivo:** medido em Parquet zstd, a serie compacta ocuparia de 3,85 a 4,10 GB
+  para 812.375.542 RR validos, acima do limite de 1,5 GB e perto dos 5,1 GB livres.
+- **Consequencia:** `frequencia_cardiaca_5min.parquet` traz RR medio, SDNN, RMSSD,
+  pNN50, duas potencias de Lomb-Scargle e as contagens de RR validos e invalidos.
+
+### 2026-12-05 - `n_fora_limite` substitui a decisao de "sem flag"
+
+- **Decisao:** aceleracao e giroscopio guardam `n_fora_limite` (amostras com algum
+  eixo acima de `limites_suspeita_escala`) e `norma_mediana`; os valores nao sao
+  removidos nem corrigidos.
+- **Motivo:** os brutos serao apagados depois, e sem essa contagem nao haveria como
+  identificar janelas contaminadas por picos isolados.
+- **Alternativa descartada:** coluna booleana `suspeita` por janela, que perderia a
+  informacao de quantas amostras foram afetadas.
+- **Consequencia:** a decisao anterior ("manter os valores e apenas listar os dias
+  no relatorio") fica substituida; o relatorio continua listando os dias.
+
+### 2026-12-05 - Compatibilidade com o `extract_features.py` oficial
+
+- **Decisao:** guardar tambem as colunas necessarias para reproduzir o baseline
+  oficial: `norma_media_na_faixa`, `n_na_faixa` e `lomb_oficial`.
+- **Motivo:** o arquivo oficial limpa os sinais de forma diferente da nossa e usa
+  outro Lomb-Scargle; sem essas colunas a comparacao com o baseline exigiria ler
+  os brutos de novo.
+- **Diferencas encontradas no oficial:** janela de 5 min tambem para aceleracao
+  (nos usamos 1 min, como combinado); amostra descartada quando algum eixo sai de
+  `[-19,6; 19,6)` na aceleracao e `[-573; 573)` no giroscopio; RR valido como
+  `0 < rr <= 2000` (sem piso de 250 ms); frequencia cardiaca valida como
+  `0 < fc <= 255`; norma da aceleracao calculada por amostra e depois promediada;
+  Lomb-Scargle com 1.000 frequencias, `normalize=True`, tempo igual ao **indice da
+  amostra** e omega de `0,15*pi/2` a `0,4*pi/2` (equivale a 0,0375-0,1 ciclos por
+  amostra, e nao a 0,15-0,4 Hz); giroscopio nao entra no baseline.
+- **Consequencia:** `hf_potencia` usa a faixa fisica de 0,15-0,4 Hz com tempo em
+  segundos, e `lomb_oficial` repete a conta do repositorio oficial. Os dois ficam
+  no arquivo para que a comparacao seja explicita, e nao uma escolha escondida.
