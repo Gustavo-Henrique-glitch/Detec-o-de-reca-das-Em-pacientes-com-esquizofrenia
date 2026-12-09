@@ -39,6 +39,9 @@ class JanelaCurta:
     """Acumulador de 1 minuto."""
 
     n_leituras: int = 0
+    # Leituras cujo `rRInterval` ficou fora da faixa valida. Nao e contagem de
+    # frequencia cardiaca invalida; o nome da coluna foi mantido para nao
+    # reescrever os 828 MB ja gerados.
     n_invalidas: int = 0
     fc_soma: float = 0.0
     fc_n: int = 0

@@ -15,6 +15,9 @@
 !/resultados/LEIAME.md
 !/resultados/publicavel/LEIAME.md
 
+# Notas de trabalho do agente (decisoes, planos, protocolo). Ficam so na maquina.
+/.agente/
+
 # Caminhos do computador. O .env fica so na maquina; o .env.exemplo vai junto.
 .env
 !.env.exemplo

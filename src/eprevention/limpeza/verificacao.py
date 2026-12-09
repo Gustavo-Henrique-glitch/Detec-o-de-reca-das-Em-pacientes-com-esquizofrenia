@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import polars as pl
 import pyarrow.parquet as pq
 from scipy.signal import lombscargle
@@ -134,7 +135,7 @@ def conferir_rotulos_oficiais(
 
 
 def recomputar_sequencia_acc(
-    bruto: Path, destino: Path, largura_segundos: int, tamanho_lote: int
+    bruto: Path, destino: Path, largura_segundos: int
 ) -> list[Conferencia]:
     """Recalcula as estatisticas de 1 min da aceleracao com polars.
 
@@ -206,8 +207,6 @@ def comparar_com_oficial(
     Reproduz, com pandas/numpy de forma independente, o `acc_norm` de 5 minutos
     e as medidas de RR do `extract_features.py`, e compara com o que foi gravado.
     """
-    import pandas as pd
-
     largura = parametros.resolucao.janela_frequencia_cardiaca_segundos
     limite = parametros.limpeza.faixa_valida.aceleracao
 
@@ -464,7 +463,6 @@ def verificar(
                     bruto / paciente / sequencia / "linacc.parquet",
                     saida / paciente / sequencia / "aceleracao_1min.parquet",
                     parametros.resolucao.janela_aceleracao_segundos,
-                    parametros.limpeza.tamanho_lote,
                 )
             )
 

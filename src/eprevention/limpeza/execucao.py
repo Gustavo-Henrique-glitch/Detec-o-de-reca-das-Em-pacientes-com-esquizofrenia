@@ -17,7 +17,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pyarrow as pa
 import pyarrow.parquet as pq
 
 from eprevention.limpeza.agregacao import resumir_sinal
@@ -219,6 +218,8 @@ def processar_sequencia(
     linhas_sono = copiar_tabela(sono, destino / "sono.parquet", parametros)
     linhas_passos = copiar_tabela(bruto / "step.parquet", destino / "passos.parquet", parametros)
 
+    # `tem_dados` usa apenas as tabelas que cobrem o dia inteiro: aceleracao e
+    # frequencia cardiaca de 1 min. As de 5 min e o giroscopio nao mudam o resultado.
     dias_com_dados = set(int(dia) for dia in np.unique(aceleracao.column("day_index").to_numpy()))
     dias_com_dados |= set(int(dia) for dia in np.unique(curta.column("day_index").to_numpy()))
     rotulos, resumo_rotulos = montar_rotulos(anotacoes, dias_com_dados, testar)
@@ -330,8 +331,3 @@ def descrever_pendentes(manifesto: dict[str, Any], total_sequencias: int) -> str
         1 for registro in manifesto["sequencias"].values() if registro.get("estado") == "concluida"
     )
     return f"{concluidas} de {total_sequencias} sequencias concluidas"
-
-
-def tabela_vazia_com_esquema(tabela: pa.Table) -> bool:
-    """Diz se uma tabela tem apenas o esquema, sem linhas."""
-    return tabela.num_rows == 0

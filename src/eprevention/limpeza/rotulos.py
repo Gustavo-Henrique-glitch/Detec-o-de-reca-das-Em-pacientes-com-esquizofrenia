@@ -6,8 +6,10 @@ Regras decididas:
 - o rotulo oficial vem sempre das anotacoes (os arquivos de teste da base nem
   trazem a coluna `relapse`);
 - `recaida` fica preenchida em todos os dias, mesmo os sem sensor;
-- `tem_dados` diz se o dia tem ao menos uma amostra de aceleracao, giroscopio
-  ou frequencia cardiaca; nenhum dia e removido nem preenchido.
+- `tem_dados` diz se o dia tem ao menos uma janela nas tabelas que cobrem o dia
+  inteiro (aceleracao ou frequencia cardiaca de 1 min); o giroscopio nao entra,
+  porque o pipeline gera as duas tabelas juntas; nenhum dia e removido nem
+  preenchido.
 """
 
 from __future__ import annotations
